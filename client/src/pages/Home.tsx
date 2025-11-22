@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
+import { Progress } from "@/components/ui/progress";
 
 interface LogEntry {
   id: number;
@@ -28,6 +29,7 @@ export default function WebhookNuker() {
   const [messageContent, setMessageContent] = useState("@everyone SYSTEM OVERRIDE");
   const [messageCount, setMessageCount] = useState(10);
   const [spamSpeed, setSpamSpeed] = useState([50]); // ms delay
+  const [progress, setProgress] = useState(0);
   const stopRef = useRef(false);
 
   const addLog = (text: string, type: "info" | "success" | "error" | "warning" = "info") => {
@@ -90,6 +92,7 @@ export default function WebhookNuker() {
     if (!url || !targetInfo?.valid) return;
     
     setIsRunning(true);
+    setProgress(0);
     stopRef.current = false;
     addLog("INIT: FLOOD PROTOCOL ENGAGED", "warning");
     addLog(`CONFIG: ${messageCount} payloads @ ${spamSpeed[0]}ms delay`, "info");
@@ -119,12 +122,10 @@ export default function WebhookNuker() {
                 }).catch(() => errors++);
 
                 sent++;
+                setProgress((sent / messageCount) * 100);
                 
-                // Always log every 5th message OR if we are near the end to ensure feedback
-                // Also log the very first message
-                if (sent === 1 || sent % 5 === 0 || sent === messageCount) {
-                    addLog(`STATUS: ${sent}/${messageCount} payloads deployed...`, "info");
-                }
+                // Log every single packet for clarity
+                addLog(`STATUS: Payload ${sent}/${messageCount} deployed...`, "info");
                 
                 // Wait for the speed delay
                 if (spamSpeed[0] > 0) {
@@ -140,6 +141,7 @@ export default function WebhookNuker() {
 
     addLog(`REPORT: Attack complete. ${sent} sent. ${errors} dropped.`, "success");
     setIsRunning(false);
+    setProgress(100);
   };
 
   const handleNuke = async () => {
@@ -299,6 +301,16 @@ export default function WebhookNuker() {
                                 />
                             </div>
                         </div>
+                        
+                        {isRunning && (
+                            <div className="space-y-1 animate-in fade-in slide-in-from-top-2 duration-300">
+                                <div className="flex justify-between text-[10px] uppercase tracking-widest text-green-500">
+                                    <span>Attack Progress</span>
+                                    <span>{Math.round(progress)}%</span>
+                                </div>
+                                <Progress value={progress} className="h-2 bg-green-900/20" />
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex gap-3 mt-auto pt-4">
