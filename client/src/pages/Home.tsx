@@ -24,7 +24,6 @@ export default function WebhookNuker() {
   const [isRunning, setIsRunning] = useState(false);
   const [targetInfo, setTargetInfo] = useState<{ valid: boolean; name?: string; channel?: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
   
   // Spammer Settings
   const [messageContent, setMessageContent] = useState("@everyone SYSTEM OVERRIDE");
@@ -55,32 +54,8 @@ export default function WebhookNuker() {
     setLogs(prev => [...prev.slice(-100), { id: Date.now() + Math.random(), text, type, timestamp }]);
   };
 
-  // Auto-scroll logs
-  useEffect(() => {
-    // Smart scroll: Only auto-scroll if the user is already near the bottom
-    const scrollContainer = scrollRef.current?.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement;
-    
-    if (scrollContainer) {
-        const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
-        // Check if user is within 100px of the bottom
-        const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
-
-        if (isNearBottom) {
-             setTimeout(() => {
-                if (bottomRef.current) {
-                    bottomRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
-                }
-            }, 100);
-        }
-    } else {
-        // Initial load fallback
-        setTimeout(() => {
-            if (bottomRef.current) {
-                bottomRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
-            }
-        }, 100);
-    }
-  }, [logs]);
+  // Auto-scroll removed as per user request to allow full manual control
+  // useEffect(() => { ... }) removed
 
   const handleAnalyze = async () => {
     if (!url) {
@@ -574,7 +549,6 @@ export default function WebhookNuker() {
                 {isRunning && (
                   <div className="animate-pulse text-green-500 mt-2">_ PROCESSING...</div>
                 )}
-                <div ref={bottomRef} />
               </div>
             </ScrollArea>
           </Card>
