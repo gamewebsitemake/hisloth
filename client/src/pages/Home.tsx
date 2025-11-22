@@ -108,31 +108,50 @@ export default function WebhookNuker() {
                 break;
             }
 
-            try {
-                // Fire and forget logic for speed
-                fetch(url, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ 
-                        content: messageContent,
-                        username: "SYSTEM OVERRIDE" 
-                    })
-                }).then(res => {
-                    if (!res.ok && res.status !== 429) errors++;
-                }).catch(() => errors++);
+            let success = false;
+            let attempts = 0;
+            
+            // Retry loop for the current message
+            while (!success && attempts < 10 && !stopRef.current) {
+                attempts++;
+                try {
+                    const res = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ 
+                            content: messageContent,
+                            username: "SYSTEM OVERRIDE" 
+                        })
+                    });
 
-                sent++;
-                setProgress((sent / messageCount) * 100);
-                
-                // Log every single packet for clarity
-                addLog(`STATUS: Payload ${sent}/${messageCount} deployed...`, "info");
-                
-                // Wait for the speed delay
-                if (spamSpeed[0] > 0) {
-                    await new Promise(r => setTimeout(r, spamSpeed[0]));
+                    if (res.ok) {
+                        success = true;
+                        sent++;
+                        setProgress((sent / messageCount) * 100);
+                        addLog(`STATUS: Payload ${sent}/${messageCount} deployed...`, "info");
+                    } else if (res.status === 429) {
+                        // Handle Rate Limit
+                        const data = await res.json().catch(() => ({ retry_after: 2 }));
+                        const waitTime = (data.retry_after || 2) * 1000;
+                        
+                        addLog(`RATE LIMIT: Pausing for ${(waitTime/1000).toFixed(1)}s...`, "warning");
+                        await new Promise(r => setTimeout(r, waitTime + 100)); // Add small buffer
+                    } else {
+                        // Other error (400, 404, etc) - skip this message
+                        addLog(`ERROR: Failed to send payload. Status: ${res.status}`, "error");
+                        errors++;
+                        break; // Don't retry fatal errors
+                    }
+                } catch (e) {
+                    addLog("ERROR: Network error during transmission.", "error");
+                    errors++;
+                    break;
                 }
-            } catch (e) {
-                errors++;
+            }
+
+            // User configured delay (only if we didn't just wait for a rate limit)
+            if (success && spamSpeed[0] > 0) {
+                await new Promise(r => setTimeout(r, spamSpeed[0]));
             }
         }
     };
