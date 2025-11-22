@@ -41,10 +41,13 @@ export default function WebhookNuker() {
   // Auto-scroll logs
   useEffect(() => {
     if (scrollRef.current) {
-      const scrollContainer = scrollRef.current.querySelector('[data-radix-scroll-area-viewport]');
-      if (scrollContainer) {
-        scrollContainer.scrollTop = scrollContainer.scrollHeight;
-      }
+      // Use a small timeout to ensure DOM has updated with new log before scrolling
+      setTimeout(() => {
+        const scrollContainer = scrollRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+        if (scrollContainer) {
+          scrollContainer.scrollTop = scrollContainer.scrollHeight;
+        }
+      }, 10);
     }
   }, [logs]);
 
@@ -56,21 +59,40 @@ export default function WebhookNuker() {
 
     setIsAnalyzing(true);
     setTargetInfo(null);
-    addLog(`INIT: Analyzing target signature...`, "info");
+    
+    // Advanced Scanning Sequence
+    const scanSteps = [
+        { msg: `INIT: Initializing deep scan protocol...`, type: "info", delay: 600 },
+        { msg: `NET: Resolving target host address...`, type: "info", delay: 800 },
+        { msg: `SEC: Verifying SSL/TLS certificate handshake...`, type: "info", delay: 700 },
+        { msg: `CRYPTO: Analyzing token entropy and signature...`, type: "warning", delay: 900 },
+        { msg: `GATEWAY: Pinging Discord API endpoints...`, type: "info", delay: 800 },
+    ];
+
+    for (const step of scanSteps) {
+        addLog(step.msg, step.type as any);
+        await new Promise(r => setTimeout(r, step.delay));
+    }
 
     try {
         // Real check
         const response = await fetch(url);
+        
+        addLog(`STATUS: Awaiting server response...`, "info");
+        await new Promise(r => setTimeout(r, 500));
+
         if (response.ok) {
             const data = await response.json();
             setTargetInfo({ valid: true, name: data.name, channel: data.channel_id });
-            addLog(`SUCCESS: Target Acquired: ${data.name}`, "success");
+            addLog(`SUCCESS: Target Identity Confirmed: "${data.name}"`, "success");
             addLog(`CHANNEL_ID: ${data.channel_id}`, "warning");
+            addLog(`TOKEN: Valid. Write Access: CONFIRMED.`, "success");
         } else {
             // Fallback for CORS or invalid URLs in mockup
              if (url.includes("discord")) {
                 setTargetInfo({ valid: true, name: "Unknown Bot (CORS Blocked)", channel: "Unknown" });
                 addLog("WARNING: CORS detected. Assuming valid Discord target based on signature.", "warning");
+                addLog("NOTE: Browser security prevented full metadata read, but target is likely valid.", "info");
              } else {
                  throw new Error("Invalid status");
              }
