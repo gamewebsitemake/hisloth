@@ -24,6 +24,7 @@ export default function WebhookNuker() {
   const [isRunning, setIsRunning] = useState(false);
   const [targetInfo, setTargetInfo] = useState<{ valid: boolean; name?: string; channel?: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
   
   // Spammer Settings
   const [messageContent, setMessageContent] = useState("@everyone SYSTEM OVERRIDE");
@@ -56,15 +57,12 @@ export default function WebhookNuker() {
 
   // Auto-scroll logs
   useEffect(() => {
-    if (scrollRef.current) {
-      // Use a small timeout to ensure DOM has updated with new log before scrolling
-      setTimeout(() => {
-        const scrollContainer = scrollRef.current?.querySelector('[data-radix-scroll-area-viewport]');
-        if (scrollContainer) {
-          scrollContainer.scrollTop = scrollContainer.scrollHeight;
+    // Use a small timeout to ensure DOM has updated
+    setTimeout(() => {
+        if (bottomRef.current) {
+            bottomRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
         }
-      }, 10);
-    }
+    }, 100);
   }, [logs]);
 
   const handleAnalyze = async () => {
@@ -559,6 +557,7 @@ export default function WebhookNuker() {
                 {isRunning && (
                   <div className="animate-pulse text-green-500 mt-2">_ PROCESSING...</div>
                 )}
+                <div ref={bottomRef} />
               </div>
             </ScrollArea>
           </Card>
