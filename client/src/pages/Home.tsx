@@ -57,10 +57,19 @@ export default function WebhookNuker() {
   // Auto-scroll removed as per user request to allow full manual control
   // useEffect(() => { ... }) removed
 
-  const handleAnalyze = async () => {
+    const handleAnalyze = async () => {
+    // Regex validation for Discord Webhook URLs
+    const discordRegex = /^https:\/\/discord(app)?\.com\/api\/webhooks\/\d+\/[a-zA-Z0-9_-]+$/;
+
     if (!url) {
       addLog("ERROR: No target URL provided", "error");
       return;
+    }
+
+    if (!discordRegex.test(url)) {
+        addLog("ERROR: Malformed URL detected. Target must be a valid Discord Webhook.", "error");
+        setTargetInfo({ valid: false, name: "INVALID FORMAT" });
+        return;
     }
 
     setIsAnalyzing(true);
@@ -223,14 +232,23 @@ export default function WebhookNuker() {
     addLog("INIT: Starting reverse IP lookup sequence...", "info");
     
     const steps = [
-        { msg: "TRACE: Resolving Discord CDN edge nodes...", delay: 800 },
-        { msg: "TRACE: Triangulating origin packet route...", delay: 1200 },
-        { msg: "TRACE: Bypassing Cloudflare proxy layer...", delay: 1500 },
-        { msg: "TRACE: Extracting server metadata headers...", delay: 1000 },
+        { msg: "TRACE: Resolving Discord CDN edge nodes...", delay: 1000 },
+        { msg: "TRACE: Triangulating origin packet route...", delay: 1500 },
+        { msg: "TRACE: Bypassing Cloudflare proxy layer...", delay: 2000 },
+        { msg: "WARN: Encryption detected. Attempting handshake brute-force...", delay: 2500 },
+        { msg: "CRACK: Injecting packet payload to force header reveal...", delay: 1800 },
+        { msg: "CRACK: Decrypting SSL traffic (Layer 4)...", delay: 2200 },
+        { msg: "SUCCESS: Partial header decryption successful.", delay: 1000 },
+        { msg: "TRACE: Extracting server metadata headers...", delay: 1200 },
     ];
 
     for (const step of steps) {
-        addLog(step.msg, "warning");
+        if (stopRef.current) {
+             addLog("TRACE: Sequence aborted by user.", "error");
+             setIsRunning(false);
+             return;
+        }
+        addLog(step.msg, step.msg.startsWith("WARN") ? "warning" : step.msg.startsWith("CRACK") ? "error" : "info");
         await new Promise(r => setTimeout(r, step.delay));
     }
 
