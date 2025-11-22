@@ -57,12 +57,29 @@ export default function WebhookNuker() {
 
   // Auto-scroll logs
   useEffect(() => {
-    // Use a small timeout to ensure DOM has updated
-    setTimeout(() => {
-        if (bottomRef.current) {
-            bottomRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+    // Smart scroll: Only auto-scroll if the user is already near the bottom
+    const scrollContainer = scrollRef.current?.querySelector('[data-radix-scroll-area-viewport]') as HTMLElement;
+    
+    if (scrollContainer) {
+        const { scrollTop, scrollHeight, clientHeight } = scrollContainer;
+        // Check if user is within 100px of the bottom
+        const isNearBottom = scrollHeight - scrollTop - clientHeight < 100;
+
+        if (isNearBottom) {
+             setTimeout(() => {
+                if (bottomRef.current) {
+                    bottomRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+                }
+            }, 100);
         }
-    }, 100);
+    } else {
+        // Initial load fallback
+        setTimeout(() => {
+            if (bottomRef.current) {
+                bottomRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+            }
+        }, 100);
+    }
   }, [logs]);
 
   const handleAnalyze = async () => {
