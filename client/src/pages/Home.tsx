@@ -30,7 +30,22 @@ export default function WebhookNuker() {
   const [messageCount, setMessageCount] = useState(10);
   const [spamSpeed, setSpamSpeed] = useState([50]); // ms delay
   const [progress, setProgress] = useState(0);
+  const [clientIp, setClientIp] = useState("LOADING...");
   const stopRef = useRef(false);
+
+  useEffect(() => {
+    // Fetch public IP
+    fetch('https://api.ipify.org?format=json')
+      .then(res => res.json())
+      .then(data => {
+        setClientIp(data.ip);
+        addLog(`NET: Client connection established: ${data.ip}`, "info");
+      })
+      .catch(() => {
+        setClientIp("UNKNOWN");
+        addLog("NET: Failed to resolve client IP address.", "error");
+      });
+  }, []);
 
   const addLog = (text: string, type: "info" | "success" | "error" | "warning" = "info") => {
     const now = new Date();
@@ -457,6 +472,12 @@ export default function WebhookNuker() {
           </Card>
         </motion.div>
 
+      </div>
+
+      {/* Footer */}
+      <div className="fixed bottom-4 right-4 text-[10px] text-green-900 text-right hidden md:block">
+        <p>SECURE CONNECTION ESTABLISHED</p>
+        <p>IP: {clientIp}</p>
       </div>
     </div>
   );
