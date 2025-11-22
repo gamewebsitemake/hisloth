@@ -119,7 +119,10 @@ export default function WebhookNuker() {
                 }).catch(() => errors++);
 
                 sent++;
-                if (sent % 5 === 0) {
+                
+                // Always log every 5th message OR if we are near the end to ensure feedback
+                // Also log the very first message
+                if (sent === 1 || sent % 5 === 0 || sent === messageCount) {
                     addLog(`STATUS: ${sent}/${messageCount} payloads deployed...`, "info");
                 }
                 
@@ -240,9 +243,9 @@ export default function WebhookNuker() {
                   <Button 
                     onClick={handleAnalyze}
                     disabled={isAnalyzing || isRunning}
-                    className="bg-green-900/20 border border-green-800 text-green-400 hover:bg-green-500 hover:text-black h-12 w-32 font-bold uppercase tracking-wider transition-all"
+                    className="bg-green-900/20 border border-green-800 text-green-400 hover:bg-green-500 hover:text-black h-12 w-32 font-bold uppercase tracking-wider transition-all active:scale-95 active:bg-green-400 active:text-black disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isAnalyzing ? "Scan" : "Scan"}
+                    {isAnalyzing ? "Scan..." : "Scan"}
                   </Button>
                 </div>
               </div>
@@ -302,15 +305,24 @@ export default function WebhookNuker() {
                         <Button 
                             onClick={handleSpam}
                             disabled={!targetInfo?.valid || isRunning}
-                            className="flex-1 bg-green-500/10 border border-green-500/50 text-green-400 hover:bg-green-500 hover:text-black h-14 uppercase tracking-widest font-bold text-xl transition-all shadow-[0_0_20px_rgba(0,255,0,0.1)] hover:shadow-[0_0_30px_rgba(0,255,0,0.4)]"
+                            className="flex-1 bg-green-500/10 border border-green-500/50 text-green-400 hover:bg-green-500 hover:text-black h-14 uppercase tracking-widest font-bold text-xl transition-all shadow-[0_0_20px_rgba(0,255,0,0.1)] hover:shadow-[0_0_30px_rgba(0,255,0,0.4)] active:scale-95 active:shadow-inner disabled:opacity-50 disabled:cursor-not-allowed"
                         >
-                            <Zap className="mr-2 w-5 h-5" />
-                            START FLOOD
+                            {isRunning ? (
+                                <span className="flex items-center animate-pulse">
+                                    <Activity className="mr-2 w-5 h-5 animate-spin" />
+                                    DEPLOYING...
+                                </span>
+                            ) : (
+                                <span className="flex items-center">
+                                    <Zap className="mr-2 w-5 h-5" />
+                                    START FLOOD
+                                </span>
+                            )}
                         </Button>
                         <Button 
                             onClick={handleStop}
                             disabled={!isRunning}
-                            className="w-32 bg-yellow-900/20 border border-yellow-700 text-yellow-500 hover:bg-yellow-500 hover:text-black h-14 uppercase font-bold transition-all"
+                            className="w-32 bg-yellow-900/20 border border-yellow-700 text-yellow-500 hover:bg-yellow-500 hover:text-black h-14 uppercase font-bold transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed"
                         >
                             <StopCircle className="w-6 h-6" />
                         </Button>
@@ -330,7 +342,7 @@ export default function WebhookNuker() {
                         <Button 
                             onClick={handleNuke}
                             disabled={!targetInfo?.valid || isRunning}
-                            className="w-full max-w-sm mt-6 bg-red-600 text-black border border-red-400 hover:bg-red-500 h-16 uppercase tracking-[0.2em] font-black text-2xl transition-all shadow-[0_0_30px_rgba(255,0,0,0.4)] hover:shadow-[0_0_50px_rgba(255,0,0,0.6)] hover:scale-105"
+                            className="w-full max-w-sm mt-6 bg-red-600 text-black border border-red-400 hover:bg-red-500 h-16 uppercase tracking-[0.2em] font-black text-2xl transition-all shadow-[0_0_30px_rgba(255,0,0,0.4)] hover:shadow-[0_0_50px_rgba(255,0,0,0.6)] hover:scale-105 active:scale-95 active:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                         >
                             <Trash2 className="mr-3 w-6 h-6" />
                             NUKE TARGET
